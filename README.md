@@ -42,17 +42,14 @@ To remove it: `sudo apt remove dipdesk`. Your calibrations stay in `~/.config/Di
 
 ## Run it on macOS
 
-No installer yet. Build from source:
+1. Build the `.app` bundle: in this folder, with Go 1.22 or later installed, run `installer/macos/build-app.sh`. This produces `dist/DipDesk.app`, a universal2 binary for Apple Silicon and Intel Macs, ad-hoc signed and self-contained.
+2. Drag `DipDesk.app` into `/Applications` (or run it from `dist/`).
+3. The app is not signed with a Developer ID, so the first launch may show *"Apple cannot verify the developer of DipDesk"*. Right-click the app, choose **Open**, then confirm.
+4. Plug in the NanoVNA and start DipDesk from Launchpad or Spotlight.
 
-    go build -o DipDesk .
+DipDesk opens in its own window if Chrome, Chromium, Edge, Brave or Arc is installed under `/Applications`, and in your default browser (Safari) if not. The NanoVNA appears at the top of the port list, badged as **H4**; other USB-serial devices are listed below.
 
-Then plug in the NanoVNA and run `./DipDesk`. DipDesk opens in its own window if Chrome, Chromium, Edge, Brave or Arc is installed under `/Applications`, and in your default browser (Safari) if not. The NanoVNA appears at the top of the port list, badged as **H4**; other USB-serial devices are listed below.
-
-Needs macOS 11 (Big Sur) or later. Tested on Apple Silicon (arm64); an Intel (amd64) build should work but has not been tried. If `osascript` is not available (unusual on macOS), errors print to stderr instead of a dialog.
-
-Known limits of the macOS build in this version:
-
-- No `.app` bundle or `.dmg`.
+Needs macOS 11 (Big Sur) or later.
 
 Calibrations live in `~/Library/Application Support/DipDesk`. Exports go to `~/Documents/DipDesk`.
 
