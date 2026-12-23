@@ -257,16 +257,15 @@ var macBrowsers = []string{
 // window is gone. macOS Chrome does not quit when its last --app window
 // closes (if the user has other Chrome windows open), so the HTTP tab going
 // quiet is the only fallback signal. The UI's own watch() hits /api/state
-// every 5 s while connected and /api/ports every 1.5 s while not, so
-// quietLimit must comfortably outlast one such cycle. 10 s is just over
-// 2× the heartbeat interval — small enough for the red-X close to feel
-// prompt, large enough that a one-off slow state tick doesn't false-trip
-// it. Cmd-Q on DipDesk or on the browser runs the same cleanup instantly
-// through the signal path, so this limit only shapes the red-X close-with-
-// other-Chrome-windows-open case.
+// every 5 s while connected and /api/ports every 1.5 s while not; with
+// quietLimit at 5 s a single slow /api/state tick could false-trip, so if
+// red-X close ever leaves the app lingering, bump this back up. Cmd-Q on
+// DipDesk or on the browser runs the same cleanup instantly through the
+// signal path, so this limit only shapes the red-X close-with-other-Chrome-
+// windows-open case.
 const (
-	quietLimit = 10 * time.Second
-	pollSleep  = 2 * time.Second
+	quietLimit = 5 * time.Second
+	pollSleep  = 1 * time.Second
 )
 
 // chromeCmd is the Chrome-family process we started with --app, kept so
