@@ -54,13 +54,73 @@ func listPorts() []PortInfo {
 	return out
 }
 
-// h4Devices should return /dev/cu.* paths whose owning USB device matches the
-// NanoVNA's VID:PID (0483:5740), so the UI can badge the H4 first in the
-// port list. The macOS registry (ioreg) exposes the mapping but its output is
-// deeply nested, and the IODialinDevice key names the /dev/tty.* twin of the
-// /dev/cu.* path. Left empty for now; the port list still works without a
-// badge. See the macOS-port TODO in README.
-func h4Devices() map[string]bool { return map[string]bool{} }
+// h4Devices returns the /dev/cu.* paths whose owning USB device has the
+// NanoVNA's VID:PID (0483:5740), so the UI can badge the H4 first in the port
+// list. Parsed from ioreg's tree output.
+func h4Devices() map[string]bool {
+	b, err := exec.Command("ioreg", "-r", "-c", "IOUSBHostDevice", "-l", "-w", "0").Output()
+	if err != nil {
+		return map[string]bool{}
+	}
+	return parseIoregForUSB(string(b), "1155", "22336")
+}
+
+// parseIoregForUSB walks ioreg's indented tree output and returns the
+// IOCalloutDevice paths (/dev/cu.*) whose nearest IOUSBHostDevice ancestor has
+// the given decimal idVendor and idProduct. A depth stack keyed on the column
+// of the "+-o" marker tracks ancestry; VID and PID properties are collected
+// into the owning node's frame as they appear.
+func parseIoregForUSB(input, wantVID, wantPID string) map[string]bool {
+	out := map[string]bool{}
+	type frame struct {
+		indent int
+		class  string
+		vid    string
+		pid    string
+	}
+	var stack []frame
+	reNode := regexp.MustCompile(`^(.*)\+-o .*?<class (\S+?),`)
+	reVID := regexp.MustCompile(`"idVendor"\s*=\s*(\d+)`)
+	rePID := regexp.MustCompile(`"idProduct"\s*=\s*(\d+)`)
+	reDev := regexp.MustCompile(`"IOCalloutDevice"\s*=\s*"([^"]+)"`)
+	for _, line := range strings.Split(input, "\n") {
+		if m := reNode.FindStringSubmatch(line); m != nil {
+			indent := len(m[1])
+			for len(stack) > 0 && stack[len(stack)-1].indent >= indent {
+				stack = stack[:len(stack)-1]
+			}
+			stack = append(stack, frame{indent: indent, class: m[2]})
+			continue
+		}
+		if len(stack) == 0 {
+			continue
+		}
+		top := &stack[len(stack)-1]
+		if top.class == "IOUSBHostDevice" {
+			if m := reVID.FindStringSubmatch(line); m != nil {
+				top.vid = m[1]
+			}
+			if m := rePID.FindStringSubmatch(line); m != nil {
+				top.pid = m[1]
+			}
+		}
+		if m := reDev.FindStringSubmatch(line); m != nil {
+			// Only the nearest IOUSBHostDevice ancestor owns this serial
+			// device; further ancestors are hubs.
+			for i := len(stack) - 1; i >= 0; i-- {
+				f := stack[i]
+				if f.class != "IOUSBHostDevice" {
+					continue
+				}
+				if f.vid == wantVID && f.pid == wantPID {
+					out[m[1]] = true
+				}
+				break
+			}
+		}
+	}
+	return out
+}
 
 // heldBy names another program that has the port open.
 func heldBy(name string) string {

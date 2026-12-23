@@ -53,7 +53,6 @@ Needs macOS 11 (Big Sur) or later. Tested on Apple Silicon (arm64); an Intel (am
 Known limits of the macOS build in this version:
 
 - No chromeless window: the UI opens in Safari. A later version can detect Chrome, Brave, Edge or Chromium under `/Applications` and launch with `open -na "App" --args --app=<url>` for a window of its own.
-- No H4 badge in the port list. All USB-serial devices are listed; the NanoVNA is the one on `/dev/cu.usbmodem*`.
 - No `.app` bundle or `.dmg`.
 
 Calibrations live in `~/Library/Application Support/DipDesk`. Exports go to `~/Documents/DipDesk`.
