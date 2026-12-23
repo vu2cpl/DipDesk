@@ -46,13 +46,12 @@ No installer yet. Build from source:
 
     go build -o DipDesk .
 
-Then plug in the NanoVNA and run `./DipDesk`. DipDesk opens the UI in your default browser (Safari, usually). Pick the `/dev/cu.usbmodem*` port for the NanoVNA from the list — Mac Minis and MacBooks typically show only one unless you have other USB-serial devices.
+Then plug in the NanoVNA and run `./DipDesk`. DipDesk opens in its own window if Chrome, Chromium, Edge, Brave or Arc is installed under `/Applications`, and in your default browser (Safari) if not. The NanoVNA appears at the top of the port list, badged as **H4**; other USB-serial devices are listed below.
 
 Needs macOS 11 (Big Sur) or later. Tested on Apple Silicon (arm64); an Intel (amd64) build should work but has not been tried. If `osascript` is not available (unusual on macOS), errors print to stderr instead of a dialog.
 
 Known limits of the macOS build in this version:
 
-- No chromeless window: the UI opens in Safari. A later version can detect Chrome, Brave, Edge or Chromium under `/Applications` and launch with `open -na "App" --args --app=<url>` for a window of its own.
 - No `.app` bundle or `.dmg`.
 
 Calibrations live in `~/Library/Application Support/DipDesk`. Exports go to `~/Documents/DipDesk`.

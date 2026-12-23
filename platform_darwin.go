@@ -245,10 +245,48 @@ func (p *ttyPort) Close() error { return p.f.Close() }
 // ---------------------------------------------------------------------------
 // Window and shell
 
-// runWindow currently defers to the default browser via openURL. A future
-// change can look for Chrome/Brave/Edge/Chromium under /Applications and
-// launch with open -na "App" --args --app=<url> for a chromeless window.
-func runWindow(url, data string) (opened, closed bool) { return false, false }
+var macBrowsers = []string{
+	"Google Chrome",
+	"Chromium",
+	"Microsoft Edge",
+	"Brave Browser",
+	"Arc",
+}
+
+// runWindow gives DipDesk a window of its own using a Chromium-family browser
+// from /Applications, with a separate profile. opened is false when none of
+// them is installed, and the caller should use the default browser. closed is
+// false when the browser was already running and took the window over, so its
+// end cannot be seen here.
+func runWindow(url, data string) (opened, closed bool) {
+	if os.Geteuid() == 0 {
+		return false, false
+	}
+	profile := filepath.Join(data, "window")
+	for _, b := range macBrowsers {
+		exe := filepath.Join("/Applications", b+".app", "Contents", "MacOS", b)
+		if _, err := os.Stat(exe); err != nil {
+			continue
+		}
+		cmd := exec.Command(exe,
+			"--app="+url,
+			"--user-data-dir="+profile,
+			"--class=dipdesk",
+			"--window-size=1360,860",
+			"--no-first-run",
+			"--no-default-browser-check",
+			"--disable-background-networking",
+			"--disable-sync",
+			"--password-store=basic",
+		)
+		start := time.Now()
+		err := cmd.Run()
+		if long := time.Since(start) > 4*time.Second; err == nil || long {
+			return true, long
+		}
+	}
+	return false, false
+}
 
 func showError(s string) {
 	fmt.Fprintln(os.Stderr, s)
