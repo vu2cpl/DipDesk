@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unsafe"
 
 	webview2 "github.com/jchv/go-webview2"
@@ -189,3 +190,14 @@ func documentsDir() string {
 }
 
 const noBrowser = "DipDesk needs the Microsoft Edge WebView2 Runtime, or a web browser. Neither could be started."
+
+// WebView2 closes when its parent window closes, so cmd/runWindow returns the
+// signal directly; the quiet-poll is only a fallback for the handoff path.
+const (
+	quietLimit = 3 * time.Minute
+	pollSleep  = 10 * time.Second
+)
+
+// closeWindow is a no-op on Windows: the WebView has already exited by the
+// time main.go reaches here.
+func closeWindow() {}

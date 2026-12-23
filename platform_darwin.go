@@ -253,11 +253,24 @@ var macBrowsers = []string{
 	"Arc",
 }
 
+// How long main.go's poll waits with no UI heartbeat before deciding the
+// window is gone. macOS Chrome does not quit when its last --app window
+// closes, so the only signal we have is the HTTP tab going quiet; keep this
+// short, since every second the user is waiting for the app to actually exit.
+const (
+	quietLimit = 3 * time.Second
+	pollSleep  = 1 * time.Second
+)
+
+// chromeCmd is the Chrome-family process we started with --app, kept so
+// closeWindow can end it after the window shuts.
+var chromeCmd *exec.Cmd
+
 // runWindow gives DipDesk a window of its own using a Chromium-family browser
 // from /Applications, with a separate profile. opened is false when none of
-// them is installed, and the caller should use the default browser. closed is
-// false when the browser was already running and took the window over, so its
-// end cannot be seen here.
+// them is installed, and the caller should use the default browser. Returns
+// closed=false in every case: on macOS Chrome does not exit when its last
+// window closes, so main.go's quiet-poll is the only way to know.
 func runWindow(url, data string) (opened, closed bool) {
 	if os.Geteuid() == 0 {
 		return false, false
@@ -279,13 +292,39 @@ func runWindow(url, data string) (opened, closed bool) {
 			"--disable-sync",
 			"--password-store=basic",
 		)
-		start := time.Now()
-		err := cmd.Run()
-		if long := time.Since(start) > 4*time.Second; err == nil || long {
-			return true, long
+		if err := cmd.Start(); err != nil {
+			continue
 		}
+		// Give the browser a moment to open its window; if it died (profile
+		// locked, binary quarantined, etc.), try the next browser.
+		time.Sleep(400 * time.Millisecond)
+		if cmd.ProcessState != nil && cmd.ProcessState.Exited() {
+			continue
+		}
+		chromeCmd = cmd
+		// If Chrome exits on its own (user Cmd-Q'd it, or killed it) or is
+		// ended by closeWindow, wake main's signal handler so the shutdown
+		// runs through the same path as a Cmd-Q on DipDesk itself. The
+		// signal handler is a sync.Once; firing it again is a no-op.
+		go func() {
+			_, _ = cmd.Process.Wait()
+			_ = syscall.Kill(syscall.Getpid(), syscall.SIGTERM)
+		}()
+		return true, false
 	}
 	return false, false
+}
+
+// closeWindow ends the Chrome-family process runWindow started, so its Dock
+// icon goes away when DipDesk itself exits. The goroutine in runWindow owns
+// cmd.Wait and takes care of reaping; we only signal here.
+func closeWindow() {
+	cmd := chromeCmd
+	chromeCmd = nil
+	if cmd == nil || cmd.Process == nil {
+		return
+	}
+	_ = cmd.Process.Signal(syscall.SIGTERM)
 }
 
 func showError(s string) {

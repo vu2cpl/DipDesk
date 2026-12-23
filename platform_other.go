@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"time"
 )
 
 type PortInfo struct {
@@ -27,5 +28,12 @@ func showError(s string)                   { fmt.Fprintln(os.Stderr, s) }
 func openURL(u string) error               { return exec.Command("xdg-open", u).Start() }
 func openFolder(d string) error            { return nil }
 func documentsDir() string                 { h, _ := os.UserHomeDir(); return h }
+
+func closeWindow() {}
+
+const (
+	quietLimit = 3 * time.Minute
+	pollSleep  = 10 * time.Second
+)
 
 const noBrowser = "DipDesk needs a web browser."

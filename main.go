@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -59,11 +60,23 @@ func main() {
 	if *serve {
 		fmt.Println(app.url())
 	}
+	// Any of three quit paths — a SIGTERM (Cmd-Q on DipDesk's dock icon),
+	// the UI tab going quiet (user closed the window and Chrome did not
+	// quit, so the loop below trips), or the browser process itself ending
+	// (user quit Chrome, or killed it) — all run the same cleanup exactly
+	// once: end the window process, put the NanoVNA's settings back, exit.
+	var shutdown sync.Once
+	cleanup := func() {
+		shutdown.Do(func() {
+			closeWindow()
+			app.disconnect()
+		})
+	}
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
-	go func() { // put the NanoVNA's settings back even when told to quit
+	go func() {
 		<-stop
-		app.disconnect()
+		cleanup()
 		os.Exit(0)
 	}()
 	if *serve {
@@ -77,10 +90,10 @@ func main() {
 		}
 	}
 	for !closed { // stop when its tab has gone quiet
-		time.Sleep(10 * time.Second)
+		time.Sleep(pollSleep)
 		app.mu.Lock()
-		closed = time.Since(app.lastSeen) > 3*time.Minute
+		closed = time.Since(app.lastSeen) > quietLimit
 		app.mu.Unlock()
 	}
-	app.disconnect()
+	cleanup()
 }

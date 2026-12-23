@@ -279,3 +279,14 @@ var held *os.File
 func startURL(a *App) string { return a.ticket() }
 
 const noBrowser = "DipDesk needs a web browser, such as Chromium or Firefox. None could be started."
+
+// Chromium exits when its --app window closes, so cmd.Run returns the signal
+// directly; the quiet-poll is only a fallback for the handoff path.
+const (
+	quietLimit = 3 * time.Minute
+	pollSleep  = 10 * time.Second
+)
+
+// closeWindow is a no-op on Linux: the browser we launched has already exited
+// by the time main.go reaches here.
+func closeWindow() {}
