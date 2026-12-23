@@ -1,4 +1,4 @@
-// DipDesk: a Windows and Linux app for the NanoVNA in the style of the DipStick firmware.
+// DipDesk: a Windows, Linux and macOS app for the NanoVNA in the style of the DipStick firmware.
 //
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU General Public License as published by the Free Software

@@ -1,8 +1,8 @@
 # DipDesk 0.3.2
 
-A Windows and Linux app for the NanoVNA, in the style of the DipStick firmware from DudeTested. It works with the stock NanoVNA-D firmware, so there is nothing to flash.
+A Windows, Linux and macOS app for the NanoVNA, in the style of the DipStick firmware from DudeTested. It works with the stock NanoVNA-D firmware, so there is nothing to flash.
 
-**Status: early version, tested on a real NanoVNA-H4** running stock NanoVNA-D firmware. Other NanoVNA models have not been tested. If a reading matters, check it against the NanoVNA's own screen. The Linux version has been tested on an AMD64 laptop running Linux Mint. It has not yet been confirmed on a Raspberry Pi.
+**Status: early version, tested on a real NanoVNA-H4** running stock NanoVNA-D firmware. Other NanoVNA models have not been tested. If a reading matters, check it against the NanoVNA's own screen. The Linux version has been tested on an AMD64 laptop running Linux Mint. It has not yet been confirmed on a Raspberry Pi. The macOS version is new: it builds and starts on Apple Silicon Macs, and opens the UI in the default browser.
 
 ![Antenna Check, with the SSB part of 20 m shaded (demo data)](docs/antenna-check.png)
 
@@ -40,6 +40,24 @@ On a small screen, such as a 1280 x 720 handheld, DipDesk uses a tighter layout.
 
 To remove it: `sudo apt remove dipdesk`. Your calibrations stay in `~/.config/DipDesk`.
 
+## Run it on macOS
+
+No installer yet. Build from source:
+
+    go build -o DipDesk .
+
+Then plug in the NanoVNA and run `./DipDesk`. DipDesk opens the UI in your default browser (Safari, usually). Pick the `/dev/cu.usbmodem*` port for the NanoVNA from the list — Mac Minis and MacBooks typically show only one unless you have other USB-serial devices.
+
+Needs macOS 11 (Big Sur) or later. Tested on Apple Silicon (arm64); an Intel (amd64) build should work but has not been tried. If `osascript` is not available (unusual on macOS), errors print to stderr instead of a dialog.
+
+Known limits of the macOS build in this version:
+
+- No chromeless window: the UI opens in Safari. A later version can detect Chrome, Brave, Edge or Chromium under `/Applications` and launch with `open -na "App" --args --app=<url>` for a window of its own.
+- No H4 badge in the port list. All USB-serial devices are listed; the NanoVNA is the one on `/dev/cu.usbmodem*`.
+- No `.app` bundle or `.dmg`.
+
+Calibrations live in `~/Library/Application Support/DipDesk`. Exports go to `~/Documents/DipDesk`.
+
 ## Screens
 
 | Screen | What it does |
@@ -61,7 +79,7 @@ Exports: Touchstone (.s1p, .s2p), CSV and a one-page picture, into `Documents\Di
 - **Mode shading:** when you choose a MODE in Antenna Check, the graph shades that part of the band, from the ARRL band plan (Region 2) or the IARU plans (Regions 1 and 3). It is a guide, not a statement of what your license allows.
 - **Reading a graph:** move the mouse over it to see the frequency and value at that point. *Graph readout* in Settings turns this on or off.
 - **To update on Windows,** close DipDesk and run the newer installer. **To remove it,** use *Installed apps* in Windows Settings; it asks before deleting your calibrations.
-- **Calibrations live on the computer**, in `%APPDATA%\DipDesk` on Windows or `~/.config/DipDesk` on Linux. The NanoVNA's own calibrations are never changed. Until you calibrate here, DipDesk uses the NanoVNA's own and marks it *NanoVNA CAL*.
+- **Calibrations live on the computer**, in `%APPDATA%\DipDesk` on Windows, `~/.config/DipDesk` on Linux, or `~/Library/Application Support/DipDesk` on macOS. The NanoVNA's own calibrations are never changed. Until you calibrate here, DipDesk uses the NanoVNA's own and marks it *NanoVNA CAL*.
 - **Points** above the NanoVNA's own limit are measured as several sweeps joined together.
 - **.s2p files** hold S11 and S21. The NanoVNA cannot measure S12 and S22, so they are written as zero.
 - **Amplifiers:** never connect an amplifier's output to the NanoVNA without a suitable attenuator.
