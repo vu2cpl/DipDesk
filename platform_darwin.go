@@ -255,11 +255,16 @@ var macBrowsers = []string{
 
 // How long main.go's poll waits with no UI heartbeat before deciding the
 // window is gone. macOS Chrome does not quit when its last --app window
-// closes, so the only signal we have is the HTTP tab going quiet; keep this
-// short, since every second the user is waiting for the app to actually exit.
+// closes, so the HTTP tab going quiet is the only fallback signal. The UI's
+// own watch() hits /api/state every 5 s while connected and /api/ports every
+// 1.5 s while not, so quietLimit must comfortably outlast one such cycle
+// plus a connect/calibrate pause where polling stops. 30 s covers both and
+// still exits much sooner than Linux/Windows's 3 minutes. Cmd-Q on DipDesk
+// or on the browser runs the same cleanup instantly through the signal
+// path, so this limit only shapes the red-X window-close case.
 const (
-	quietLimit = 3 * time.Second
-	pollSleep  = 1 * time.Second
+	quietLimit = 30 * time.Second
+	pollSleep  = 2 * time.Second
 )
 
 // chromeCmd is the Chrome-family process we started with --app, kept so
